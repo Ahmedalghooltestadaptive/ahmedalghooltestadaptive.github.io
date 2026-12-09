@@ -3033,5 +3033,6 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   else init();
 })();
 </script></script>
+<script>/* جسر الاتصال بخادم التصحيح: POST إلى تطبيق الويب على Apps Script */ (function () {  var API = "https://script.google.com/macros/s/AKfycbz_IH7kVleNRnqQcEzcSoZl7ky-rFRK3trrUk1wU-j423a7WU-dO_KujQyolvuU9Fk1Wg/exec";  window.BP_API_BASE = API;  window.BPRemote = { call: function (fn, payload, cb) {    fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },      body: JSON.stringify({ fn: fn, payload: payload || {} }), redirect: "follow" })      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.text(); })      .then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) { throw new Error("bad-response"); }        if (!j || !j.ok) throw new Error((j && j.error) || "server"); cb(null, j.result); })      .catch(function (e) { cb(e); }); } };})();</script>
 </body>
 </html>
