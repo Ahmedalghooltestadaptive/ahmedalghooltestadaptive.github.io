@@ -3132,16 +3132,19 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   function mount() {
     var admin = el('bpAdmin');
     var box = el('bbAdmin');
-    if (!admin || !box) return;
-    var on = admin.classList.contains('is-on') && !!pin();
+    if (!box) return;
+    if (box.parentNode !== document.body) document.body.appendChild(box);
+    var on = !!admin && admin.classList.contains('is-on') && !!pin();
     box.hidden = !on;
-    if (on && box.parentNode !== admin) { admin.appendChild(box); }
     if (on && !CFG) loadCfg();
   }
 
   function loadCfg(cb) {
-    el('bbBody').innerHTML = '<div class="bb-card bb-mut">جارٍ التحميل…</div>';
+    var body = el('bbBody');
+    if (!body) { CFG = null; return; }
+    body.innerHTML = '<div class="bb-card bb-mut">جارٍ التحميل…</div>';
     call('adminCfgGet', { pin: pin() }, function (e, res) {
+      if (!el('bbBody')) return;
       if (e || !res || !res.ok) { el('bbBody').innerHTML = msg('err', (res && res.message) || 'تعذّر تحميل الإعدادات'); return; }
       CFG = res;
       render();
@@ -3150,7 +3153,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   }
 
   function render() {
-    if (!CFG) return;
+    if (!CFG || !el('bbBody')) return;
     if (TAB === 'bank') renderBank();
     else if (TAB === 'keys') renderKeys();
     else renderBackups();
@@ -3327,7 +3330,8 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
     if (admin) mo.observe(admin, { attributes: true, attributeFilter: ['class'], childList: true, subtree: false });
     setInterval(mount, 1500);
   });
-  setInterval(function () { if (window.BP_PIN && !CFG) mount(); }, 2000);
+  setInterval(mount, 1500);
+  setInterval(function () { if (window.BP_PIN && !CFG) loadCfg(); }, 2500);
 })();
 </script>
 
