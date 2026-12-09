@@ -3145,7 +3145,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
     body.innerHTML = '<div class="bb-card bb-mut">جارٍ التحميل…</div>';
     call('adminCfgGet', { pin: pin() }, function (e, res) {
       if (!el('bbBody')) return;
-      if (e || !res || !res.ok) { el('bbBody').innerHTML = msg('err', (res && res.message) || 'تعذّر تحميل الإعدادات'); return; }
+      if (e || !res || !res.ok) { el('bbBody').innerHTML = msg('err', (e && e.message) || (res && res.message) || 'تعذّر تحميل الإعدادات'); return; }
       CFG = res;
       render();
       if (cb) cb();
@@ -3201,7 +3201,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
         var id = b.getAttribute('data-bbtoggle');
         b.disabled = true;
         call('adminBankToggle', { pin: pin(), kind: FILTER.kind, id: id }, function (e, res) {
-          if (e || !res || !res.ok) { alert((res && res.message) || 'تعذّر التغيير'); b.disabled = false; return; }
+          if (e || !res || !res.ok) { alert((e && e.message) || (res && res.message) || 'تعذّر التغيير'); b.disabled = false; return; }
           loadCfg();
         });
       };
@@ -3247,7 +3247,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
     el('bbMsg').innerHTML = '<div class="bb-mut">جارٍ الحفظ…</div>';
     call('adminBankSave', { pin: pin(), kind: FILTER.kind, item: it }, function (e, res) {
       if (e || !res || !res.ok) {
-        el('bbMsg').innerHTML = msg('err', (res && (res.error || res.message)) || 'تعذّر الحفظ');
+        el('bbMsg').innerHTML = msg('err', (e && e.message) || (res && (res.error || res.message)) || 'تعذّر الحفظ');
         el('bbSaveItem').disabled = false;
         return;
       }
@@ -3282,7 +3282,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
       el('bbSaveKeys').disabled = true;
       call('adminKeysSave', { pin: pin(), model: model, thresh: thresh }, function (e, res) {
         el('bbSaveKeys').disabled = false;
-        if (e || !res || !res.ok) { el('bbKeyMsg').innerHTML = msg('err', (res && (res.error || res.message)) || 'تعذّر الحفظ'); return; }
+        if (e || !res || !res.ok) { el('bbKeyMsg').innerHTML = msg('err', (e && e.message) || (res && (res.error || res.message)) || 'تعذّر الحفظ'); return; }
         loadCfg(function () { el('bbBody').insertAdjacentHTML('afterbegin', msg('ok', 'اتحفظت المفاتيح — إصدار ' + CFG.ver)); });
       });
     };
@@ -3307,7 +3307,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
         if (!confirm('الرجوع لهذه النسخة هيستبدل الإعدادات الحالية (مع أخذ نسخة من الوضع الحالي)؟')) return;
         btn.disabled = true;
         call('adminCfgRestore', { pin: pin(), id: btn.getAttribute('data-bbrestore') }, function (e, res) {
-          if (e || !res || !res.ok) { el('bbBakMsg').innerHTML = msg('err', (res && (res.error || res.message)) || 'تعذّر الرجوع'); btn.disabled = false; return; }
+          if (e || !res || !res.ok) { el('bbBakMsg').innerHTML = msg('err', (e && e.message) || (res && (res.error || res.message)) || 'تعذّر الرجوع'); btn.disabled = false; return; }
           loadCfg(function () { el('bbBody').insertAdjacentHTML('afterbegin', msg('ok', 'تم الرجوع — إصدار الإعدادات بقى ' + CFG.ver)); });
         });
       };
