@@ -3048,9 +3048,69 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   }
 
   window.BPGates = { init: init, setMode: setMode };
+  /* إبطال ذاكرة البنك بعد مزامنة نصوصه من الخادم */
+  window.BPBankRefresh = function () { ITEMS = null; collectItems(); };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+</script>
+<script>/* مزامنة نصوص بنك الأسئلة من الخادم: النص والخيارات فقط، ولا تصل أي مفاتيح إلى المتصفح */
+(function () {
+  var DIFF = { 'سهل': 'pill pill--easy', 'متوسط': 'pill pill--mid', 'صعب': 'pill pill--hard' };
+  function setText(el, s) { if (el && typeof s === 'string' && s !== '') el.textContent = s; }
+  function applyOne(node, it, kind) {
+    if (!node || !it) return;
+    if (it.dept) node.setAttribute('data-dept', it.dept);
+    if (it.diff) node.setAttribute('data-diff', it.diff);
+    if (it.type) node.setAttribute('data-type', it.type);
+    var dept = node.querySelector('.item__dept');
+    if (dept && it.dept) dept.textContent = it.dept;
+    var pills = node.querySelectorAll('.pill');
+    for (var i = 0; i < pills.length; i++) {
+      var p = pills[i];
+      if (p.className.indexOf('pill--num') >= 0) { if (it.type) p.textContent = it.type; }
+      else if (DIFF[it.diff]) { p.className = DIFF[it.diff]; p.textContent = it.diff; }
+    }
+    var dt = it.stem || '';
+    if (kind === 'verbal') {
+      setText(node.querySelector('.item__stem'), it.stem);
+      var opts = node.querySelectorAll('.opt');
+      var arr = it.options || [];
+      for (var j = 0; j < opts.length && j < arr.length; j++) {
+        setText(opts[j].querySelector('.opt__txt'), arr[j]);
+      }
+      dt += ' ' + arr.join(' ');
+    }
+    node.setAttribute('data-text', String(dt).replace(/\s+/g, ' ').trim());
+  }
+  function applyList(kind, arr) {
+    if (!arr || !arr.length) return 0;
+    var root = document.getElementById(kind === 'verbal' ? 'bankVerbal' : 'bankVisual');
+    if (!root) return 0;
+    var nodes = root.querySelectorAll('.item'), n = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i] || {};
+      var num = parseInt(String(it.id || '').replace(/[^0-9]/g, ''), 10);
+      var node = (num > 0 && nodes[num - 1]) ? nodes[num - 1] : null;
+      if (!node) continue;
+      applyOne(node, it, kind); n++;
+    }
+    return n;
+  }
+  var tries = 0;
+  function load() {
+    tries++;
+    if (!window.BPRemote || !window.BPRemote.call) { if (tries < 10) setTimeout(load, 400); return; }
+    window.BPRemote.call('bankGet', {}, function (err, res) {
+      if (err || !res) { if (tries < 5) setTimeout(load, 2500); return; }
+      var a = applyList('verbal', res.verbal), b = applyList('visual', res.visual);
+      window.BP_BANK_VER = res.ver;
+      if ((a || b) && window.BPBankRefresh) window.BPBankRefresh();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
 })();
 </script>
 </body>
