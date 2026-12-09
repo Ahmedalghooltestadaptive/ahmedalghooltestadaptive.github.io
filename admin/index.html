@@ -3101,13 +3101,14 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
 #bbAdmin .bb-btn{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--bb-b);background:var(--bb-b);color:#fff;cursor:pointer}
 #bbAdmin .bb-btn--ghost{background:#fff;color:var(--bb-b)}
 #bbAdmin .bb-tablewrap{overflow-x:auto;max-width:100%}
-#bbAdmin table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
-#bbAdmin th,#bbAdmin td{border-bottom:1px solid var(--bb-line);padding:7px 6px;text-align:right;vertical-align:top}
+#bbAdmin table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+#bbAdmin th,#bbAdmin td{border-bottom:1px solid var(--bb-line);padding:7px 5px;text-align:right;vertical-align:top;word-break:break-word}
+#bbAdmin td:last-child,#bbAdmin th:last-child{width:96px;white-space:nowrap}
 #bbAdmin .bb-mut{color:#6b6b6b;font-size:13px}
 #bbAdmin .bb-err{color:#a11;background:#fdecec;border:1px solid #f3c4c4;border-radius:8px;padding:8px;margin-bottom:8px}
 #bbAdmin .bb-ok{color:#14532d;background:#eaf7ee;border:1px solid #bfe3cb;border-radius:8px;padding:8px;margin-bottom:8px}
 #bbAdmin .bb-opt{display:grid;grid-template-columns:1fr;gap:6px}
-@media(max-width:520px){#bbAdmin table{min-width:440px;font-size:13px}}
+@media(max-width:520px){#bbAdmin table{font-size:12.5px}#bbAdmin .bb-btn{padding:6px 10px;font-size:12.5px}}
 </style>
 <div id="bbAdmin" hidden>
   <div class="bb-tabs">
