@@ -1168,6 +1168,42 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
     visual: { label: 'المكون المصور', secs: 33 * 60, count: 40, hint: 'أربعون مفردة مصورة على بطاقات خطية' },
     interest: { label: 'مقياس الميول', secs: 10 * 60, count: 32, hint: 'اثنتان وثلاثون عبارة، لا توجد إجابة صحيحة وأخرى خطأ' }
   };
+  /* الأعداد والزمن الأصلية — تُستخدم لضبط الزمن لو تغيّر عدد الفقرات المتاحة */
+  var PHASE_BASE = { verbal: { secs: 50 * 60, count: 80 }, visual: { secs: 33 * 60, count: 40 } };
+  function syncPhaseCounts(bank) {
+    ['verbal', 'visual'].forEach(function (ph) {
+      var b = PHASE_BASE[ph], n = (bank[ph] || []).length;
+      if (!n) return;
+      PHASES[ph].count = n;
+      PHASES[ph].secs = Math.round(b.secs * n / b.count);
+      PHASES[ph].hint = (ph === 'verbal')
+        ? n + ' مفردة لفظية، أربعة بدائل لكل مفردة'
+        : n + ' مفردة مصورة على بطاقات خطية';
+    });
+  }
+  function examTotals() {
+    var nv = PHASES.verbal.count, np = PHASES.visual.count;
+    return {
+      nv: nv, np: np, total: nv + np,
+      minsV: Math.round(PHASES.verbal.secs / 60),
+      minsP: Math.round(PHASES.visual.secs / 60),
+      minsAll: Math.round(PHASES.verbal.secs / 60) + 5 + Math.round(PHASES.visual.secs / 60) + 10
+    };
+  }
+  /* أرقام الصفحة التوثيقية تتبع العدد الفعلي */
+  function fixDocCounts() {
+    var t = examTotals();
+    var meta = document.querySelector('.hero__meta');
+    if (meta) meta.innerHTML = meta.innerHTML.replace(/\d+ مفردة/g, t.total + ' مفردة').replace(/\d+ دقيقة/g, t.minsAll + ' دقيقة');
+    var st = document.querySelector('.stats');
+    if (st) {
+      var d = st.querySelectorAll('div');
+      if (d[0]) d[0].innerHTML = '<b>' + t.total + '</b><span>مفردة اختيار من متعدد</span><em>' + t.nv + ' لفظية + ' + t.np + ' مصورة</em>';
+      if (d[1]) d[1].innerHTML = '<b>' + t.minsAll + '</b><span>دقيقة زمن التطبيق</span><em>جلستان مع استراحة</em>';
+    }
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', String(md.getAttribute('content') || '').replace(/120 مفردة/g, t.total + ' مفردة'));
+  }
 
   var CREDIT = 'إعداد وتصميم وبرمجة: دكتور أحمد حمدي عاشور الغول';
 
@@ -1333,9 +1369,11 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
     function read(rootId, kind) {
       var root = document.getElementById(rootId);
       if (!root) return [];
-      return $$('.item', root).map(function (node, i) {
-        return {
-          id: kind + '-' + (i + 1),
+      var out = [];
+      $$('.item', root).forEach(function (node, i) {
+        if (node.getAttribute('data-off') === '1') return;
+        out.push({
+          id: node.getAttribute('data-id') || (kind + '-' + (i + 1)),
           kind: kind,
           dept: node.getAttribute('data-dept') || '',
           type: node.getAttribute('data-type') || '',
@@ -1343,8 +1381,9 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
           key: node.hasAttribute('data-key') ? (parseInt(node.getAttribute('data-key'), 10) || 0) : null,
           k: node.getAttribute('data-k') || '',
           node: node
-        };
+        });
       });
+      return out;
     }
     ITEMS = { verbal: read('bankVerbal', 'verbal'), visual: read('bankVisual', 'visual') };
     return ITEMS;
@@ -1365,14 +1404,15 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   var TICK = null;
 
   /* ---------- بوابة الدخول ---------- */
-  var DOOR_STUDENT = '' +
+  function doorStudent() { return '' +
     '<button type="button" class="bp-door" data-door="student">' +
       '<span class="bp-door__icon"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="M6 11v4.5c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5V11"/><path d="M22 8v5"/></svg></span>' +
       '<span class="bp-door__kind">مسار الطالب</span>' +
       '<span class="bp-door__title">أدِّ الاختبار واستلم تقريرك</span>' +
-      '<span class="bp-door__desc">تسجّل بياناتك، تؤدي 120 مفردة في 98 دقيقة ثم مقياس الميول، فتحصل على تقريرك كاملًا بدرجاتك في الأقسام الثمانية والتفسير والتوصية في نفس اللحظة، ويمكن إرساله على واتساب إلى رقمك أو رقم ولي الأمر أو مسؤول الكلية.</span>' +
+      '<span class="bp-door__desc">تسجّل بياناتك، تؤدي ' + examTotals().total + ' مفردة في ' + examTotals().minsAll + ' دقيقة ثم مقياس الميول، فتحصل على تقريرك كاملًا بدرجاتك في الأقسام الثمانية والتفسير والتوصية في نفس اللحظة، ويمكن إرساله على واتساب إلى رقمك أو رقم ولي الأمر أو مسؤول الكلية.</span>' +
       '<span class="bp-door__cta">ابدأ من هنا <span>←</span></span>' +
     '</button>';
+  }
 
   var DOOR_CORRECT = '' +
     '<button type="button" class="bp-door" data-door="correct">' +
@@ -1403,7 +1443,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
             : 'منصة محوسبة لاختبار القدرات والميول (لفظي ومصور) لتوجيه الطلاب المستجدين إلى أقسام كلية الآداب. هذه نسخة مسؤول الكلية: مفاتيح التصحيح المعتمدة، والتحقق من درجات الطلبة، والتقارير والإحصاءات.') + '</p>' +
           '<div class="bp-gate__rule"></div>' +
           '<div class="bp-doors">' +
-            (BUILD === 'student' ? DOOR_STUDENT : (DOOR_CORRECT + DOOR_ADMIN)) +
+            (BUILD === 'student' ? doorStudent() : (DOOR_CORRECT + DOOR_ADMIN)) +
           '</div>' +
           '<div class="bp-gate__foot">' +
             '<div class="bp-credit">' +
@@ -1567,6 +1607,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
      ====================================================================== */
   function newSession(student) {
     var bank = collectItems();
+    syncPhaseCounts(bank);
     var stmts = [];
     DEPTS.forEach(function (d) {
       (INTEREST[d] || []).forEach(function (text, k) {
@@ -1625,7 +1666,7 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
             '<h2 class="bp-card__title">بيانات الطالب</h2>' +
             '<span class="bp-card__sub">تُستخدم في التقرير وفي إرساله، ولا تُرسل إلى أي جهة إلا بموافقتك</span>' +
           '</div>' +
-          '<p class="bp-hint">الاختبار 120 مفردة: 80 لفظية و40 مصورة على ثمانية أقسام، ثم 32 عبارة لمقياس الميول. الزمن 50 دقيقة للمكون اللفظي، واستراحة 5 دقائق، و33 دقيقة للمصور، و10 دقائق للميول.</p>' +
+          '<p class="bp-hint">الاختبار ' + examTotals().total + ' مفردة: ' + examTotals().nv + ' لفظية و' + examTotals().np + ' مصورة على ثمانية أقسام، ثم ' + PHASES.interest.count + ' عبارة لمقياس الميول. الزمن ' + examTotals().minsV + ' دقيقة للمكون اللفظي، واستراحة 5 دقائق، و' + examTotals().minsP + ' دقيقة للمصور، و' + Math.round(PHASES.interest.secs / 60) + ' دقائق للميول.</p>' +
           '<form class="bp-form" id="bpRegForm" novalidate>' +
             '<label class="bp-field"><span>الاسم الرباعي <i>*</i></span>' +
               '<input class="bp-input" id="bpRName" type="text" autocomplete="name" placeholder="مثال: محمد أحمد علي حسن"></label>' +
@@ -3021,7 +3062,8 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
      ====================================================================== */
   function init() {
     if (!document.getElementById('bp-root')) return;
-    collectItems();
+    syncPhaseCounts(collectItems());
+    fixDocCounts();
     mount();
     startClock();
     setMode('gate');
@@ -3030,8 +3072,11 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   window.BPGates = { init: init, setMode: setMode };
   /* بعد مزامنة نصوص البنك من الخادم: أبطِل الذاكرة وأعِد رسم الشاشة الحالية إن تغيّر نص */
   window.BPBankRefresh = function () {
-    ITEMS = null; collectItems();
-    try { if (MODE === 'student' && S) renderStudent(); } catch (e) { /* تجاهل */ }
+    ITEMS = null; syncPhaseCounts(collectItems()); fixDocCounts();
+    try {
+      if (MODE === 'student' && S) renderStudent();
+      else if (MODE === 'gate') renderGate();
+    } catch (e) { /* تجاهل */ }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -3050,6 +3095,9 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   function applyOne(node, it, kind) {
     if (!node || !it) return 0;
     var ch = 0;
+    if (it.id && node.getAttribute('data-id') !== it.id) { node.setAttribute('data-id', it.id); ch++; }
+    var off = (it.active === false) ? '1' : '0';
+    if (node.getAttribute('data-off') !== off) { node.setAttribute('data-off', off); ch++; }
     if (it.dept && node.getAttribute('data-dept') !== it.dept) { node.setAttribute('data-dept', it.dept); ch++; }
     if (it.diff && node.getAttribute('data-diff') !== it.diff) { node.setAttribute('data-diff', it.diff); ch++; }
     if (it.type && node.getAttribute('data-type') !== it.type) { node.setAttribute('data-type', it.type); ch++; }
