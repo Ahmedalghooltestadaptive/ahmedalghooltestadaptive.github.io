@@ -3108,7 +3108,14 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
 #bbAdmin .bb-err{color:#a11;background:#fdecec;border:1px solid #f3c4c4;border-radius:8px;padding:8px;margin-bottom:8px}
 #bbAdmin .bb-ok{color:#14532d;background:#eaf7ee;border:1px solid #bfe3cb;border-radius:8px;padding:8px;margin-bottom:8px}
 #bbAdmin .bb-opt{display:grid;grid-template-columns:1fr;gap:6px}
-@media(max-width:520px){#bbAdmin table{font-size:12.5px}#bbAdmin .bb-btn{padding:6px 10px;font-size:12.5px}}
+@media(max-width:560px){
+  #bbAdmin table,#bbAdmin thead,#bbAdmin tbody,#bbAdmin tr,#bbAdmin td{display:block;width:auto}
+  #bbAdmin thead{display:none}
+  #bbAdmin tr{border:1px solid var(--bb-line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fcfbf7}
+  #bbAdmin td{border:none;padding:2px 0;font-size:13px}
+  #bbAdmin td:last-child{width:auto;white-space:normal;display:flex;gap:8px;margin-top:6px}
+  #bbAdmin .bb-btn{padding:7px 12px;font-size:13px}
+}
 </style>
 <div id="bbAdmin" hidden>
   <div class="bb-tabs">
@@ -3296,7 +3303,8 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
     h += '<div class="bb-card"><div class="bb-tablewrap"><table><thead><tr><th>الوقت</th><th>الإصدار</th><th>الوصف</th><th></th></tr></thead><tbody>';
     list.forEach(function (b) {
       var d = new Date(Number(b.at));
-      h += '<tr><td class="bb-mut">' + esc(d.toLocaleString('ar-EG')) + '</td><td>' + esc(b.ver) + '</td><td>' + esc(b.note || '') + '</td>'
+      var note = String(b.note || '').replace(/نسخة صف\s*\d+/g, 'نسخة إصدار ' + b.ver).replace(/صف\s*\d+/g, 'إصدار ' + b.ver);
+      h += '<tr><td class="bb-mut">' + esc(d.toLocaleString('ar-EG')) + '</td><td>' + esc(b.ver) + '</td><td>' + esc(note) + '</td>'
         + '<td><button type="button" class="bb-btn bb-btn--ghost" data-bbrestore="' + esc(b.id) + '">رجوع</button></td></tr>';
     });
     if (!list.length) h += '<tr><td colspan="4" class="bb-mut">مفيش نسخ لسه.</td></tr>';
