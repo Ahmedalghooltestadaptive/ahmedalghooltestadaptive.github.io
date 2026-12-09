@@ -48,7 +48,9 @@ table.data tr:hover td{background:#fcfaf4}
 .cell b{display:block;font-size:18px;color:var(--navy)}
 .cell span{font-size:12.5px;color:var(--muted)}
 .hide{display:none!important}
-@media(max-width:560px){table.data{display:block;overflow-x:auto;white-space:nowrap}header.top h1{font-size:19px}.wrap{padding:12px}}
+.tablewrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+body{overflow-x:hidden}
+@media(max-width:700px){table.data{min-width:640px;white-space:nowrap}header.top h1{font-size:19px}.wrap{padding:12px}}
 </style>
 </head>
 <body>
@@ -84,10 +86,12 @@ table.data tr:hover td{background:#fcfaf4}
         <div class="stat"><b id="stMet">—</b><span>نسبة المستوفين للحد الأدنى</span></div>
       </div>
       <div id="listWrap">
+        <div class="tablewrap">
         <table class="data" id="tbl">
           <thead><tr><th>الطالب</th><th>الرقم الجامعي</th><th>أعلى قسم</th><th>الدرجة المركبة</th><th>التائية</th><th>الزمن</th><th>التاريخ</th><th></th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
+        </div>
         <p class="empty" id="empty">لا توجد نتائج بعد.</p>
       </div>
     </div>
