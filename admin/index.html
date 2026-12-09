@@ -3088,5 +3088,248 @@ table.data tfoot td{background:var(--paper2);font-weight:600}
   else init();
 })();
 </script>
+
+<style>
+#bbAdmin{--bb-b:#1f4b3f;--bb-bg:#f6f4ee;--bb-line:#d9d4c7;direction:rtl;font-family:inherit;margin:18px 0}
+#bbAdmin .bb-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#bbAdmin .bb-tab{background:#fff;border:1px solid var(--bb-line);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;color:#2b2b2b}
+#bbAdmin .bb-tab.is-on{background:var(--bb-b);color:#fff;border-color:var(--bb-b)}
+#bbAdmin .bb-card{background:#fff;border:1px solid var(--bb-line);border-radius:12px;padding:12px;margin-bottom:12px}
+#bbAdmin .bb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#bbAdmin select,#bbAdmin input[type=text],#bbAdmin input[type=number],#bbAdmin textarea{font:inherit;padding:7px 9px;border:1px solid var(--bb-line);border-radius:8px;background:#fff;max-width:100%;box-sizing:border-box}
+#bbAdmin textarea{width:100%;min-height:64px}
+#bbAdmin .bb-btn{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--bb-b);background:var(--bb-b);color:#fff;cursor:pointer}
+#bbAdmin .bb-btn--ghost{background:#fff;color:var(--bb-b)}
+#bbAdmin .bb-tablewrap{overflow-x:auto;max-width:100%}
+#bbAdmin table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+#bbAdmin th,#bbAdmin td{border-bottom:1px solid var(--bb-line);padding:7px 6px;text-align:right;vertical-align:top}
+#bbAdmin .bb-mut{color:#6b6b6b;font-size:13px}
+#bbAdmin .bb-err{color:#a11;background:#fdecec;border:1px solid #f3c4c4;border-radius:8px;padding:8px;margin-bottom:8px}
+#bbAdmin .bb-ok{color:#14532d;background:#eaf7ee;border:1px solid #bfe3cb;border-radius:8px;padding:8px;margin-bottom:8px}
+#bbAdmin .bb-opt{display:grid;grid-template-columns:1fr;gap:6px}
+@media(max-width:520px){#bbAdmin table{min-width:440px;font-size:13px}}
+</style>
+<div id="bbAdmin" hidden>
+  <div class="bb-tabs">
+    <button type="button" class="bb-tab is-on" data-bbtab="bank">بنك الأسئلة</button>
+    <button type="button" class="bb-tab" data-bbtab="keys">مفاتيح التصحيح والمعاملات</button>
+    <button type="button" class="bb-tab" data-bbtab="backups">النسخ الاحتياطية</button>
+  </div>
+  <div id="bbBody"></div>
+</div>
+<script>
+(function () {
+  var PIN = null, CFG = null, TAB = 'bank', FILTER = { kind: 'verbal', dept: '', q: '' }, EDITING = null;
+  function pin() { return window.BP_PIN || null; }
+  function call(fn, payload, cb) {
+    if (!window.BPRemote || !window.BPRemote.call) return cb(new Error('no-bridge'));
+    window.BPRemote.call(fn, payload, cb);
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function el(id) { return document.getElementById(id); }
+  function msg(kind, text) { return '<div class="bb-' + (kind === 'ok' ? 'ok' : 'err') + '">' + esc(text) + '</div>'; }
+
+  function mount() {
+    var admin = el('bpAdmin');
+    var box = el('bbAdmin');
+    if (!admin || !box) return;
+    var on = admin.classList.contains('is-on') && !!pin();
+    box.hidden = !on;
+    if (on && box.parentNode !== admin) { admin.appendChild(box); }
+    if (on && !CFG) loadCfg();
+  }
+
+  function loadCfg(cb) {
+    el('bbBody').innerHTML = '<div class="bb-card bb-mut">جارٍ التحميل…</div>';
+    call('adminCfgGet', { pin: pin() }, function (e, res) {
+      if (e || !res || !res.ok) { el('bbBody').innerHTML = msg('err', (res && res.message) || 'تعذّر تحميل الإعدادات'); return; }
+      CFG = res;
+      render();
+      if (cb) cb();
+    });
+  }
+
+  function render() {
+    if (!CFG) return;
+    if (TAB === 'bank') renderBank();
+    else if (TAB === 'keys') renderKeys();
+    else renderBackups();
+  }
+
+  function depts() {
+    var s = {};
+    (CFG.bank.verbal || []).concat(CFG.bank.visual || []).forEach(function (it) { s[it.dept] = 1; });
+    return Object.keys(s);
+  }
+
+  function renderBank() {
+    var list = (CFG.bank[FILTER.kind] || []).filter(function (it) {
+      if (FILTER.dept && it.dept !== FILTER.dept) return false;
+      if (FILTER.q && String(it.stem || '').indexOf(FILTER.q) === -1 && String(it.id).indexOf(FILTER.q) === -1) return false;
+      return true;
+    });
+    var h = '<div class="bb-card">'
+      + '<div class="bb-row">'
+      + '<select id="bbKind"><option value="verbal"' + (FILTER.kind === 'verbal' ? ' selected' : '') + '>لفظي (80)</option><option value="visual"' + (FILTER.kind === 'visual' ? ' selected' : '') + '>مصور (40)</option></select>'
+      + '<select id="bbDept"><option value="">كل الأقسام</option>' + depts().map(function (d) { return '<option value="' + esc(d) + '"' + (FILTER.dept === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>'
+      + '<input type="text" id="bbQ" placeholder="بحث في النص أو المعرّف" value="' + esc(FILTER.q) + '" style="flex:1;min-width:140px">'
+      + '</div>'
+      + '<div class="bb-mut">' + list.length + ' فقرة معروضة · إصدار الإعدادات ' + CFG.ver + '</div>'
+      + '</div>';
+    if (EDITING) h += editorHtml(EDITING);
+    h += '<div class="bb-card"><div class="bb-tablewrap"><table><thead><tr><th>#</th><th>القسم</th><th>النص</th><th>المفتاح</th><th>الحالة</th><th></th></tr></thead><tbody>';
+    list.forEach(function (it) {
+      h += '<tr><td class="bb-mut">' + esc(it.id) + '</td><td>' + esc(it.dept) + '</td><td>' + esc(String(it.stem || '').slice(0, 70)) + '</td>'
+        + '<td>' + (it.key == null ? '—' : esc(it.key)) + '</td>'
+        + '<td>' + (it.active === false ? 'معطّلة' : 'مفعّلة') + '</td>'
+        + '<td><button type="button" class="bb-btn bb-btn--ghost" data-bbedit="' + esc(it.id) + '">تعديل</button> '
+        + '<button type="button" class="bb-btn bb-btn--ghost" data-bbtoggle="' + esc(it.id) + '">' + (it.active === false ? 'تفعيل' : 'تعطيل') + '</button></td></tr>';
+    });
+    h += '</tbody></table></div></div>';
+    el('bbBody').innerHTML = h;
+    el('bbKind').onchange = function () { FILTER.kind = this.value; EDITING = null; render(); };
+    el('bbDept').onchange = function () { FILTER.dept = this.value; render(); };
+    el('bbQ').oninput = function () { FILTER.q = this.value.trim(); render(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bbedit]'), function (b) {
+      b.onclick = function () { var id = b.getAttribute('data-bbedit'); EDITING = (CFG.bank[FILTER.kind] || []).filter(function (x) { return x.id === id; })[0] || null; render(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bbtoggle]'), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-bbtoggle');
+        b.disabled = true;
+        call('adminBankToggle', { pin: pin(), kind: FILTER.kind, id: id }, function (e, res) {
+          if (e || !res || !res.ok) { alert((res && res.message) || 'تعذّر التغيير'); b.disabled = false; return; }
+          loadCfg();
+        });
+      };
+    });
+    var save = el('bbSaveItem');
+    if (save) save.onclick = saveItem;
+  }
+
+  function editorHtml(it) {
+    var opts = (it.options || []).slice();
+    while (opts.length < 4) opts.push('');
+    var h = '<div class="bb-card"><div class="bb-row"><strong>' + esc(it.id) + '</strong><span class="bb-mut">' + esc(it.dept) + ' · ' + esc(it.type || '') + '</span></div>';
+    if (FILTER.kind === 'verbal') {
+      h += '<label class="bb-mut">نص الفقرة</label><textarea id="bbStem">' + esc(it.stem || '') + '</textarea>';
+      h += '<div class="bb-opt" style="margin-top:8px">' + opts.slice(0, 4).map(function (o, i) {
+        return '<input type="text" id="bbOpt' + i + '" value="' + esc(o) + '" placeholder="الخيار ' + (i + 1) + '">';
+      }).join('') + '</div>';
+    } else {
+      h += '<div class="bb-mut">فقرة مصورة: الصورة محفوظة في الصفحة، والتحرير هنا للمفتاح والقسم والحالة.</div>';
+    }
+    h += '<div class="bb-row" style="margin-top:8px"><label class="bb-mut">الإجابة الصحيحة</label>'
+      + '<select id="bbKey">' + [0, 1, 2, 3].map(function (k) { return '<option value="' + k + '"' + (Number(it.key) === k ? ' selected' : '') + '>الخيار ' + (k + 1) + '</option>'; }).join('') + '</select>'
+      + '<label class="bb-mut">القسم</label><select id="bbDeptSel">' + depts().map(function (d) { return '<option value="' + esc(d) + '"' + (it.dept === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>'
+      + '<label class="bb-mut">الصعوبة</label><select id="bbDiff">' + ['سهل', 'متوسط', 'صعب'].map(function (d) { return '<option value="' + d + '"' + (it.diff === d ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>'
+      + '</div>'
+      + '<div class="bb-row"><button type="button" class="bb-btn" id="bbSaveItem">حفظ التعديل</button>'
+      + '<button type="button" class="bb-btn bb-btn--ghost" id="bbCancelItem">إلغاء</button></div>'
+      + '<div id="bbMsg"></div></div>';
+    setTimeout(function () { var c = el('bbCancelItem'); if (c) c.onclick = function () { EDITING = null; render(); }; }, 0);
+    return h;
+  }
+
+  function saveItem() {
+    var it = JSON.parse(JSON.stringify(EDITING));
+    if (FILTER.kind === 'verbal') {
+      it.stem = el('bbStem').value;
+      it.options = [0, 1, 2, 3].map(function (i) { return el('bbOpt' + i).value; });
+    }
+    it.key = Number(el('bbKey').value);
+    it.dept = el('bbDeptSel').value;
+    it.diff = el('bbDiff').value;
+    el('bbSaveItem').disabled = true;
+    el('bbMsg').innerHTML = '<div class="bb-mut">جارٍ الحفظ…</div>';
+    call('adminBankSave', { pin: pin(), kind: FILTER.kind, item: it }, function (e, res) {
+      if (e || !res || !res.ok) {
+        el('bbMsg').innerHTML = msg('err', (res && (res.error || res.message)) || 'تعذّر الحفظ');
+        el('bbSaveItem').disabled = false;
+        return;
+      }
+      EDITING = null;
+      loadCfg(function () { el('bbBody').insertAdjacentHTML('afterbegin', msg('ok', 'اتحفظ على السيرفر — إصدار الإعدادات بقى ' + (CFG.ver || ''))); });
+    });
+  }
+
+  function renderKeys() {
+    var m = CFG.model || {}, th = CFG.thresh || {};
+    var f = function (k, label) { return '<div class="bb-row"><label class="bb-mut" style="min-width:190px">' + label + '</label><input type="number" step="0.01" id="bbm_' + k + '" value="' + esc(m[k]) + '" style="width:110px"></div>'; };
+    var h = '<div class="bb-card"><strong>معاملات الحساب</strong>'
+      + '<div class="bb-mut" style="margin:6px 0 10px">مجموع أوزان الدرجة المركبة لازم 100%، والانحرافات المعيارية أكبر من صفر.</div>'
+      + f('secMean', 'متوسط الثانوية') + f('secSd', 'انحراف الثانوية')
+      + f('aptWV', 'وزن اللفظي في القدرة') + f('aptWP', 'وزن المصور في القدرة')
+      + f('aptMean', 'متوسط القدرة') + f('aptSd', 'انحراف القدرة')
+      + f('intMean', 'متوسط الميل') + f('intSd', 'انحراف الميل')
+      + f('wSec', 'وزن الثانوية في المركبة') + f('wApt', 'وزن القدرة في المركبة') + f('wInt', 'وزن الميل في المركبة')
+      + '</div>';
+    h += '<div class="bb-card"><strong>عتبات الأقسام</strong><div class="bb-tablewrap"><table><thead><tr><th>القسم</th><th>أدنى مركبة</th><th>أدنى قدرة T</th></tr></thead><tbody>';
+    Object.keys(th).forEach(function (d) {
+      h += '<tr><td>' + esc(d) + '</td><td><input type="number" step="0.1" id="bbt_' + esc(d) + '_c" value="' + esc(th[d].minC) + '" style="width:90px"></td>'
+        + '<td><input type="number" step="0.1" id="bbt_' + esc(d) + '_t" value="' + esc(th[d].minT) + '" style="width:90px"></td></tr>';
+    });
+    h += '</tbody></table></div></div>';
+    h += '<div class="bb-row"><button type="button" class="bb-btn" id="bbSaveKeys">حفظ المفاتيح والمعاملات</button></div><div id="bbKeyMsg"></div>';
+    el('bbBody').innerHTML = h;
+    el('bbSaveKeys').onclick = function () {
+      var model = {}, thresh = {};
+      Object.keys(m).forEach(function (k) { model[k] = Number(el('bbm_' + k).value); });
+      Object.keys(th).forEach(function (d) { thresh[d] = { minC: Number(el('bbt_' + d + '_c').value), minT: Number(el('bbt_' + d + '_t').value) }; });
+      el('bbSaveKeys').disabled = true;
+      call('adminKeysSave', { pin: pin(), model: model, thresh: thresh }, function (e, res) {
+        el('bbSaveKeys').disabled = false;
+        if (e || !res || !res.ok) { el('bbKeyMsg').innerHTML = msg('err', (res && (res.error || res.message)) || 'تعذّر الحفظ'); return; }
+        loadCfg(function () { el('bbBody').insertAdjacentHTML('afterbegin', msg('ok', 'اتحفظت المفاتيح — إصدار ' + CFG.ver)); });
+      });
+    };
+  }
+
+  function renderBackups() {
+    var list = CFG.backups || [];
+    var h = '<div class="bb-card"><div class="bb-row"><strong>النسخ الاحتياطية</strong><button type="button" class="bb-btn bb-btn--ghost" id="bbReload">تحديث</button></div>'
+      + '<div class="bb-mut">السيرفر بياخد نسخة قبل كل تعديل، وبيحفظ آخر 30 نسخة. الرجوع بياخد نسخة من الوضع الحالي الأول.</div></div>';
+    h += '<div class="bb-card"><div class="bb-tablewrap"><table><thead><tr><th>الوقت</th><th>الإصدار</th><th>الوصف</th><th></th></tr></thead><tbody>';
+    list.forEach(function (b) {
+      var d = new Date(Number(b.at));
+      h += '<tr><td class="bb-mut">' + esc(d.toLocaleString('ar-EG')) + '</td><td>' + esc(b.ver) + '</td><td>' + esc(b.note || '') + '</td>'
+        + '<td><button type="button" class="bb-btn bb-btn--ghost" data-bbrestore="' + esc(b.id) + '">رجوع</button></td></tr>';
+    });
+    if (!list.length) h += '<tr><td colspan="4" class="bb-mut">مفيش نسخ لسه.</td></tr>';
+    h += '</tbody></table></div></div><div id="bbBakMsg"></div>';
+    el('bbBody').innerHTML = h;
+    el('bbReload').onclick = function () { loadCfg(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bbrestore]'), function (btn) {
+      btn.onclick = function () {
+        if (!confirm('الرجوع لهذه النسخة هيستبدل الإعدادات الحالية (مع أخذ نسخة من الوضع الحالي)؟')) return;
+        btn.disabled = true;
+        call('adminCfgRestore', { pin: pin(), id: btn.getAttribute('data-bbrestore') }, function (e, res) {
+          if (e || !res || !res.ok) { el('bbBakMsg').innerHTML = msg('err', (res && (res.error || res.message)) || 'تعذّر الرجوع'); btn.disabled = false; return; }
+          loadCfg(function () { el('bbBody').insertAdjacentHTML('afterbegin', msg('ok', 'تم الرجوع — إصدار الإعدادات بقى ' + CFG.ver)); });
+        });
+      };
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-bbtab]') : null;
+    if (!t) return;
+    TAB = t.getAttribute('data-bbtab');
+    EDITING = null;
+    Array.prototype.forEach.call(document.querySelectorAll('#bbAdmin .bb-tab'), function (b) { b.classList.toggle('is-on', b === t); });
+    render();
+  });
+
+  // show/hide with the admin screen, and load on first open
+  var mo = new MutationObserver(function () { mount(); });
+  document.addEventListener('DOMContentLoaded', function () {
+    var admin = el('bpAdmin');
+    if (admin) mo.observe(admin, { attributes: true, attributeFilter: ['class'], childList: true, subtree: false });
+    setInterval(mount, 1500);
+  });
+  setInterval(function () { if (window.BP_PIN && !CFG) mount(); }, 2000);
+})();
+</script>
+
 </body>
 </html>
